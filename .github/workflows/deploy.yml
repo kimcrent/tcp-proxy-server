@@ -1,0 +1,107 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  PROXY_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tcp-proxy-server
+  ECHO_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tcp-echo-server
+  DEPLOY_PATH: /opt/tcp-proxy-server
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image_name: tcp-proxy-server
+            image_tag: ${{ github.repository_owner }}/tcp-proxy-server
+            dockerfile: Dockerfile.proxy
+          - image_name: tcp-echo-server
+            image_tag: ${{ github.repository_owner }}/tcp-echo-server
+            dockerfile: Dockerfile.echo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ matrix.image_tag }}:latest
+            ghcr.io/${{ matrix.image_tag }}:${{ github.sha }}
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Configure SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy on server
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          PROXY_IMAGE_NAME: ${{ env.PROXY_IMAGE_NAME }}
+          ECHO_IMAGE_NAME: ${{ env.ECHO_IMAGE_NAME }}
+          IMAGE_TAG: ${{ github.sha }}
+          DEPLOY_PATH: ${{ env.DEPLOY_PATH }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "${SERVER_USER}@${SERVER_HOST}" \
+            "DEPLOY_PATH='${DEPLOY_PATH}' PROXY_IMAGE_NAME='${PROXY_IMAGE_NAME}' ECHO_IMAGE_NAME='${ECHO_IMAGE_NAME}' IMAGE_TAG='${IMAGE_TAG}' GHCR_USERNAME='${GHCR_USERNAME}' GHCR_TOKEN='${GHCR_TOKEN}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          mkdir -p "$DEPLOY_PATH"
+
+          cat > "$DEPLOY_PATH/docker-compose.yml" <<'COMPOSE'
+          services:
+            proxy-server:
+              image: ${PROXY_IMAGE_NAME}:${IMAGE_TAG}
+              container_name: tcp-proxy-server
+              restart: always
+              depends_on:
+                - echo-server
+              environment:
+                TARGET_ADDR: echo-server:5534
+              ports:
+                - "1337:1337"
+
+            echo-server:
+              image: ${ECHO_IMAGE_NAME}:${IMAGE_TAG}
+              container_name: tcp-echo-server
+              restart: always
+          COMPOSE
+
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+          docker compose -f "$DEPLOY_PATH/docker-compose.yml" pull
+          docker compose -f "$DEPLOY_PATH/docker-compose.yml" up -d --remove-orphans
+          docker image prune -f
+          REMOTE

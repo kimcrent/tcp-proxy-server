@@ -1,0 +1,6 @@
+.git
+.github
+client
+deploy
+*.exe
+*.out

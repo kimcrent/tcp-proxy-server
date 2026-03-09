@@ -1,0 +1,16 @@
+services:
+  proxy-server:
+    image: ${PROXY_IMAGE_NAME}:${IMAGE_TAG:-latest}
+    container_name: tcp-proxy-server
+    restart: always
+    depends_on:
+      - echo-server
+    environment:
+      TARGET_ADDR: echo-server:5534
+    ports:
+      - "1337:1337"
+
+  echo-server:
+    image: ${ECHO_IMAGE_NAME}:${IMAGE_TAG:-latest}
+    container_name: tcp-echo-server
+    restart: always
