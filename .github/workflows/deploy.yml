@@ -13,7 +13,7 @@ permissions:
 env:
   PROXY_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tcp-proxy-server
   ECHO_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tcp-echo-server
-  DEPLOY_PATH: /opt/tcp-proxy-server
+  DEPLOY_PATH: /home/k1epa/tcp-proxy-server
 
 jobs:
   build-and-push:

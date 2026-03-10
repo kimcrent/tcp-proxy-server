@@ -16,13 +16,13 @@
   - `ghcr.io/<owner>/tcp-proxy-server:<commit_sha>`
   - `ghcr.io/<owner>/tcp-echo-server:latest`
   - `ghcr.io/<owner>/tcp-echo-server:<commit_sha>`
-- CD logs into the server, updates `/opt/tcp-proxy-server/docker-compose.yml`, pulls both images and restarts containers.
+- CD logs into the server, updates `/home/k1epa/tcp-proxy-server/docker-compose.yml`, pulls both images and restarts containers.
 
 ## 3) Manual check on server
 
 ```bash
 ssh k1epa@82.40.38.98
-cd /opt/tcp-proxy-server
+cd /home/k1epa/tcp-proxy-server
 docker compose ps
 docker logs --tail=100 tcp-proxy-server
 docker logs --tail=100 tcp-echo-server
