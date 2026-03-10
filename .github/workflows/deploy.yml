@@ -92,7 +92,7 @@ jobs:
               environment:
                 TARGET_ADDR: echo-server:5534
               ports:
-                - "1338:1337"
+                - "1337:1337"
 
             echo-server:
               image: ${ECHO_IMAGE_NAME}:${IMAGE_TAG}
