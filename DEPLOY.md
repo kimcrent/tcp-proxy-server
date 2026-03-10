@@ -12,8 +12,8 @@
 
 - Push to `main` triggers `.github/workflows/deploy.yml`
 - CI builds and pushes two images to GHCR:
-  - `ghcr.io/<owner>/tcp-proxy-server:latest`
-  - `ghcr.io/<owner>/tcp-proxy-server:<commit_sha>`
+  - `ghcr.io/<owner>/tcp-proxy-server-app:latest`
+  - `ghcr.io/<owner>/tcp-proxy-server-app:<commit_sha>`
   - `ghcr.io/<owner>/tcp-echo-server:latest`
   - `ghcr.io/<owner>/tcp-echo-server:<commit_sha>`
 - CD logs into the server, updates `/home/k1epa/tcp-proxy-server/docker-compose.yml`, pulls both images and restarts containers.

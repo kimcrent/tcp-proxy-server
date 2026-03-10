@@ -11,7 +11,7 @@ permissions:
   packages: write
 
 env:
-  PROXY_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tcp-proxy-server
+  PROXY_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tcp-proxy-server-app
   ECHO_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tcp-echo-server
   DEPLOY_PATH: /home/k1epa/tcp-proxy-server
 
@@ -21,8 +21,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - image_name: tcp-proxy-server
-            image_tag: ${{ github.repository_owner }}/tcp-proxy-server
+          - image_name: tcp-proxy-server-app
+            image_tag: ${{ github.repository_owner }}/tcp-proxy-server-app
             dockerfile: Dockerfile.proxy
           - image_name: tcp-echo-server
             image_tag: ${{ github.repository_owner }}/tcp-echo-server
